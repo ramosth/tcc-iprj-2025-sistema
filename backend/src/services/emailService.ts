@@ -31,6 +31,28 @@ export const RODAPE =
   'Sistema acadêmico de monitoramento (TCC – IPRJ/UERJ). As cores deste sistema não ' +
   'correspondem aos níveis oficiais de emergência da Agência Nacional de Mineração.';
 
+// Disclaimer pedido pelo orientador (Prof. Edgard Poiate Junior, dez. 2026):
+// origem de cada dado usado no cálculo do nível, com link para o BNDMET e o OpenWeatherMap.
+// Coordenadas UTM SIRGAS2000, fuso 23S. A do higrômetro foi arredondada para 100 m.
+const LINK_BNDMET = 'https://api-bndmet.decea.gov.br/docs';
+const LINK_OWM = 'https://openweathermap.org/';
+const DISCLAIMER_PARTES = {
+  inicio:
+    'Disclaimer: Resultado baseado na medição do sensor em campo (higrômetro), localizado nas ' +
+    'coordenadas UTM SIRGAS2000 (753.700, 7.538.500), em Nova Friburgo (RJ), nos cálculos e nos ' +
+    'parâmetros do Trabalho de Conclusão de Curso de Thamires Ramos dos Santos (IPRJ/UERJ, 2026), ' +
+    'com a chuva registrada no ',
+  meio:
+    ', na estação D6594 (Alberto Flores, Brumadinho, MG), coordenadas UTM SIRGAS2000 ' +
+    '(587.715, 7.769.850), e nas previsões de tempo segundo o ',
+  fim: ', para Córrego do Feijão (Brumadinho, MG), coordenadas UTM SIRGAS2000 (583.642, 7.772.460).',
+};
+
+// Versão em texto simples (clientes de e-mail sem HTML): os links vão entre parênteses
+export const DISCLAIMER_TEXTO =
+  DISCLAIMER_PARTES.inicio + `BNDMET (${LINK_BNDMET})` + DISCLAIMER_PARTES.meio +
+  `OpenWeatherMap (${LINK_OWM})` + DISCLAIMER_PARTES.fim;
+
 export class EmailService {
   private static transporter: nodemailer.Transporter | null = null;
 
@@ -63,6 +85,7 @@ export class EmailService {
 
   static async enviarAlerta(dest: Destinatario, dados: DadosEmail): Promise<boolean> {
     const texto = dados.mensagem.split('{nome}').join(dest.nome) + '\n\n' + RODAPE;
+    const textoSimples = texto + '\n\n' + DISCLAIMER_TEXTO;
 
     if (!this.transporter) {
       console.log(`📧 [SIMULADO] ${dados.assunto} -> ${dest.email}`);
@@ -74,7 +97,7 @@ export class EmailService {
         from: `"Monitoramento de Barragem" <${env.SMTP_USER}>`,
         to: dest.email,
         subject: dados.assunto,
-        text: texto,
+        text: textoSimples,
         html: this.gerarHtml(dados.tipo, dados.assunto, texto),
         priority: dados.tipo === 'VERMELHO' ? 'high' : 'normal',
       });
@@ -111,13 +134,27 @@ export class EmailService {
 
   private static gerarHtml(tipo: TipoEmail, assunto: string, texto: string): string {
     return `
-<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden">
+<div style="font-family:Arial,sans-serif;max-width:720px;margin:0 auto;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden">
   <div style="background:${CORES[tipo]};color:#fff;padding:16px 20px;font-size:18px;font-weight:bold">
     ${this.escapar(assunto)}
   </div>
   <div style="padding:20px;color:#111827;line-height:1.5">
     ${this.escapar(texto).replace(/\n/g, '<br>')}
   </div>
+  <div style="padding:0 20px 20px;color:#4b5563;font-size:12px;line-height:1.5">
+    ${this.disclaimerHtml()}
+  </div>
 </div>`;
+  }
+
+  // Disclaimer com os nomes BNDMET e OpenWeatherMap como links
+  private static disclaimerHtml(): string {
+    const link = (url: string, nome: string) =>
+      `<a href="${url}" style="color:#2563eb">${nome}</a>`;
+    return (
+      this.escapar(DISCLAIMER_PARTES.inicio) + link(LINK_BNDMET, 'BNDMET') +
+      this.escapar(DISCLAIMER_PARTES.meio) + link(LINK_OWM, 'OpenWeatherMap') +
+      this.escapar(DISCLAIMER_PARTES.fim)
+    );
   }
 }

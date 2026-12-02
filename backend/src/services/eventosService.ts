@@ -15,7 +15,7 @@ const TIPOS_EVENTO = ['NIVEL_SUBIU', 'ENERGIA', 'ALERTA_MANUAL'];
 // ── Mensagens-modelo (P1_referencias, item d) ───────────────────────────────
 // {nome} é trocado no envio; os demais campos vêm da última leitura.
 
-const MODELOS: Record<Nivel, { assunto: string; mensagem: string }> = {
+export const MODELOS: Record<Nivel, { assunto: string; mensagem: string }> = {
   VERDE: {
     assunto: '[Monitoramento] Nível VERDE – condição normal',
     mensagem: [
